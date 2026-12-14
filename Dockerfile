@@ -17,8 +17,13 @@ RUN pip install ".[api,postgres]"
 COPY src ./src
 RUN pip install --no-deps .
 
-RUN useradd --create-home --uid 1000 edusense
+# Run as a non-root user. It owns /app/data, where the default SQLite database lives
+# when no PostgreSQL URL is given (docker-compose sets one).
+RUN useradd --create-home --uid 1000 edusense \
+ && mkdir -p /app/data && chown edusense:edusense /app/data
 USER edusense
+ENV EDUSENSE_DATABASE_URL=sqlite:////app/data/edusense.db
+VOLUME ["/app/data"]
 
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
