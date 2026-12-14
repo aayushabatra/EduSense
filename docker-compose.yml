@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: edusense
+      POSTGRES_PASSWORD: edusense   # local development only
+      POSTGRES_DB: edusense
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edusense"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      EDUSENSE_DATABASE_URL: postgresql+psycopg://edusense:edusense@db:5432/edusense
+      EDUSENSE_API_KEY: ${EDUSENSE_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
