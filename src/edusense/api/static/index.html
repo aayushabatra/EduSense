@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduSense Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>EduSense</h1>
+  <span class="sub">Real-time student engagement</span>
+</header>
+<main>
+  <aside>
+    <h2>Sessions</h2>
+    <ul id="sessions"><li class="muted">Loading…</li></ul>
+  </aside>
+  <section id="detail">
+    <p class="muted" id="empty">Select a session to see its analytics.</p>
+    <div id="content" hidden>
+      <div class="title-row">
+        <h2 id="s-name"></h2>
+        <span id="s-status" class="badge"></span>
+      </div>
+      <p class="muted" id="s-meta"></p>
+      <div class="cards">
+        <div class="card"><span class="label">Avg engagement</span><span class="value" id="c-eng">–</span></div>
+        <div class="card"><span class="label">Attentive</span><span class="value" id="c-att">–</span></div>
+        <div class="card"><span class="label">Face in view</span><span class="value" id="c-face">–</span></div>
+        <div class="card"><span class="label">Duration</span><span class="value" id="c-dur">–</span></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Engagement over time</h3>
+          <label class="muted">Bucket
+            <select id="bucket">
+              <option value="5">5 s</option>
+              <option value="10" selected>10 s</option>
+              <option value="30">30 s</option>
+              <option value="60">1 min</option>
+            </select>
+          </label>
+        </div>
+        <svg id="chart" viewBox="0 0 800 260" role="img" aria-label="Engagement timeline"></svg>
+      </div>
+      <div class="panel">
+        <h3>Emotions</h3>
+        <div id="emotions"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
