@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 
 import cv2
 
+from edusense.agent.camera import LatestFrameReader
 from edusense.agent.client import EduSenseClient
 from edusense.scoring import engagement_score
 from edusense.vision.analyzer import FaceAnalyzer
@@ -45,9 +46,10 @@ def main(argv: list[str] | None = None) -> None:
     emotion = None if args.no_emotion else EmotionClassifier(args.model)
     analyzer = FaceAnalyzer(emotion_classifier=emotion)
 
-    camera = cv2.VideoCapture(args.camera)
-    if not camera.isOpened():
+    capture = cv2.VideoCapture(args.camera)
+    if not capture.isOpened():
         raise SystemExit(f"Could not open camera {args.camera}")
+    camera = LatestFrameReader(capture)
 
     client = EduSenseClient(args.api, api_key=args.api_key)
     session_id = client.start_session(args.name, args.student)
@@ -67,9 +69,8 @@ def main(argv: list[str] | None = None) -> None:
         while not stop:
             started = time.monotonic()
             ok, frame = camera.read()
-            if not ok:
-                log.warning("Camera returned no frame")
-                time.sleep(interval)
+            if not ok:  # no new frame yet (camera warming up or stalled)
+                time.sleep(0.02)
                 continue
 
             sig = analyzer.analyze(frame)
