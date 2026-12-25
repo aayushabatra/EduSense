@@ -1,3 +1,5 @@
+import threading
+import time
 from datetime import UTC, datetime
 
 import httpx
@@ -83,3 +85,50 @@ def test_buffer_is_capped():
     for _ in range(8):
         c.add(FrameSignal(face_detected=True), NOW)
     assert c.pending == 5
+
+
+def test_background_uploads_do_not_block_add():
+    api = FakeAPI()
+    gate = threading.Event()
+
+    def slow_api(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/samples"):
+            gate.wait(5)  # the API hangs until the test releases it
+        return api(request)
+
+    c = EduSenseClient("http://api", transport=httpx.MockTransport(slow_api), batch_size=2)
+    c.start_session("test")
+    c.start_background_uploads(interval_seconds=0.01)
+    try:
+        started = time.monotonic()
+        for _ in range(50):
+            c.add(FrameSignal(face_detected=True), NOW)
+        assert time.monotonic() - started < 0.5  # add() never waited on the hung API
+    finally:
+        gate.set()
+        c.end_session()
+    assert sum(len(b) for b in api.batches) == 50
+    assert c.pending == 0
+
+
+def test_failed_batch_is_requeued_in_order():
+    api = FakeAPI(fail_times=10)
+    c = make(api, batch_size=2, retries=0)
+    for i in range(3):
+        c.add(FrameSignal(face_detected=True, head_offset=i / 10), NOW)
+    api.fail_times = 0
+    assert c.flush()
+    sent = [s["head_offset"] for b in api.batches for s in b]
+    assert sent == [0.0, 0.1, 0.2]
+
+
+def test_requeue_respects_buffer_cap():
+    api = FakeAPI(fail_times=1000)
+    c = make(api, batch_size=3, max_buffer=4, retries=0)
+    for i in range(6):
+        c.add(FrameSignal(face_detected=True, head_offset=i / 10), NOW)
+    assert c.pending == 4
+    api.fail_times = 0
+    c.flush()
+    sent = [s["head_offset"] for b in api.batches for s in b]
+    assert sent == [0.2, 0.3, 0.4, 0.5]  # the oldest were dropped

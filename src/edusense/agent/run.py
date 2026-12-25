@@ -53,6 +53,7 @@ def main(argv: list[str] | None = None) -> None:
 
     client = EduSenseClient(args.api, api_key=args.api_key)
     session_id = client.start_session(args.name, args.student)
+    client.start_background_uploads()
     log.info("Session %s started. Dashboard: %s/?session=%s", session_id, args.api, session_id)
 
     stop = False
